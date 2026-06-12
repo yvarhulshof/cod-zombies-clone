@@ -1,6 +1,8 @@
 # Blackout Undead
 
-A single-player, browser-based Call of Duty Zombies–style survival shooter.
+A single-player, browser-based Call of Duty Zombies–style survival shooter with
+**two playable view modes** — classic top-down, or a Wolfenstein-style
+first-person raycaster — running on the exact same simulation.
 Pure HTML5 Canvas + vanilla JavaScript — no dependencies, no build step, no asset
 files (all sound effects are synthesized with the Web Audio API).
 
@@ -12,6 +14,16 @@ Open `index.html` in any modern browser, or serve the folder:
 python3 -m http.server 8000
 # then visit http://localhost:8000
 ```
+
+Pick a mode on the title screen (or press `1` / `2`):
+
+- **Top-down** — overhead twin-stick style view; aim with the mouse cursor.
+- **First-person** — raycast FPS with pointer-lock mouse look, a weapon
+  viewmodel, see-through window barricades, billboard sprites, floating door
+  prices, and a minimap. Click to capture the mouse; Esc releases it (pauses).
+
+Your last choice is remembered; Enter restarts in the same mode.
+`index.html?mode=fps` / `?mode=topdown` skips the menu.
 
 ## Features
 
@@ -43,8 +55,8 @@ python3 -m http.server 8000
 
 | Key | Action |
 | --- | --- |
-| WASD | Move |
-| Mouse | Aim / shoot |
+| WASD | Move (view-relative in FPS mode) |
+| Mouse | Aim / shoot (mouse look in FPS mode) |
 | Right click | Aim down sights |
 | Shift | Sprint |
 | R | Reload |

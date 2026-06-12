@@ -7,16 +7,22 @@ Object.assign(Game, {
 
     if (this.state === 'menu') { this.renderMenu(ctx, W, H); return; }
 
-    const shx = rand(-1, 1) * this.shake, shy = rand(-1, 1) * this.shake;
-    const camX = this.camX + shx, camY = this.camY + shy;
-    const ox = W / 2 - camX, oy = H / 2 - camY;
+    if (this.mode === 'fps') {
+      FPSRender.render(ctx, W, H, this);
+      this.renderVignette(ctx, W, H);
+    } else {
+      const shx = rand(-1, 1) * this.shake, shy = rand(-1, 1) * this.shake;
+      const camX = this.camX + shx, camY = this.camY + shy;
+      const ox = W / 2 - camX, oy = H / 2 - camY;
 
-    ctx.save();
-    ctx.translate(ox, oy);
-    this.renderWorld(ctx, camX, camY, W, H);
-    ctx.restore();
+      ctx.save();
+      ctx.translate(ox, oy);
+      this.renderWorld(ctx, camX, camY, W, H);
+      ctx.restore();
 
-    this.renderLighting(ctx, W, H, ox, oy);
+      this.renderLighting(ctx, W, H, ox, oy);
+      this.renderVignette(ctx, W, H);
+    }
     this.renderHUD(ctx, W, H);
 
     if (this.state === 'paused') this.renderPause(ctx, W, H);
@@ -367,6 +373,9 @@ Object.assign(Game, {
     grad.addColorStop(1, GameMap.power.on ? 'rgba(2,2,8,0.88)' : 'rgba(0,0,6,0.94)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
+  },
+
+  renderVignette(ctx, W, H) {
     if (!GameMap.power.on) {
       ctx.fillStyle = 'rgba(20,30,60,0.10)';
       ctx.fillRect(0, 0, W, H);
@@ -547,38 +556,68 @@ Object.assign(Game, {
     }
     this.menuT = (this.menuT || 0) + 0.016;
 
-    drawTextStroked(ctx, 'BLACKOUT', W / 2, H * 0.22, `bold ${Math.min(84, W * 0.09)}px Georgia, serif`, '#a01818', '#000', 'center');
-    drawTextStroked(ctx, 'U N D E A D', W / 2, H * 0.22 + Math.min(84, W * 0.09) * 0.75, `bold ${Math.min(38, W * 0.04)}px Georgia, serif`, '#666', '#000', 'center');
+    const titleSize = Math.min(76, W * 0.08);
+    drawTextStroked(ctx, 'BLACKOUT', W / 2, H * 0.15, `bold ${titleSize}px Georgia, serif`, '#a01818', '#000', 'center');
+    drawTextStroked(ctx, 'U N D E A D', W / 2, H * 0.15 + titleSize * 0.75, `bold ${titleSize * 0.45}px Georgia, serif`, '#666', '#000', 'center');
 
     const best = parseInt(localStorage.getItem('codz_best') || '0');
-    if (best > 0) drawTextStroked(ctx, `Best: Round ${best}`, W / 2, H * 0.42, 'bold 16px monospace', '#ffd24d', '#000', 'center');
+    if (best > 0) drawTextStroked(ctx, `Best: Round ${best}`, W / 2, H * 0.30, 'bold 15px monospace', '#ffd24d', '#000', 'center');
 
-    const lines = [
-      ['WASD', 'move'], ['Mouse', 'aim / shoot'], ['Right click', 'aim down sights'],
+    // mode select buttons
+    let last = 'topdown';
+    try { last = localStorage.getItem('codz_mode') || 'topdown'; } catch (e) {}
+    const bw = Math.min(280, W * 0.36), bh = 84, gap = 36;
+    const by = H * 0.36;
+    this.menuButtons = [
+      { x: W / 2 - bw - gap / 2, y: by, w: bw, h: bh, mode: 'topdown', label: 'TOP-DOWN', sub: 'classic overhead view', key: '1' },
+      { x: W / 2 + gap / 2, y: by, w: bw, h: bh, mode: 'fps', label: 'FIRST-PERSON', sub: 'raycast FPS · mouse look', key: '2' },
+    ];
+    for (const b of this.menuButtons) {
+      const hover = Input.mouseX >= b.x && Input.mouseX <= b.x + b.w &&
+                    Input.mouseY >= b.y && Input.mouseY <= b.y + b.h;
+      ctx.fillStyle = hover ? 'rgba(160,24,24,0.35)' : 'rgba(255,255,255,0.05)';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = hover ? '#a01818' : (b.mode === last ? '#7a5a30' : '#333');
+      ctx.lineWidth = hover ? 3 : 2;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      drawTextStroked(ctx, b.label, b.x + b.w / 2, b.y + 28, 'bold 20px Georgia, serif', hover ? '#fff' : '#ccc', '#000', 'center');
+      drawTextStroked(ctx, b.sub, b.x + b.w / 2, b.y + 52, '12px monospace', '#888', '#000', 'center');
+      drawTextStroked(ctx, `[${b.key}]`, b.x + b.w / 2, b.y + 70, 'bold 12px monospace', '#9fd4ff', '#000', 'center');
+    }
+
+    const colL = [
+      ['WASD', 'move'], ['Mouse', 'aim / shoot / look'], ['Right click', 'aim down sights'],
       ['Shift', 'sprint'], ['R', 'reload'], ['F', 'interact / buy / repair'],
+    ];
+    const colR = [
       ['Q / 1 / 2', 'switch weapon'], ['V', 'knife'], ['G', 'grenade'],
       ['Esc', 'pause'], ['M', 'mute'],
     ];
-    let y = H * 0.49;
-    for (const [k, v] of lines) {
-      drawTextStroked(ctx, k, W / 2 - 16, y, 'bold 13px monospace', '#9fd4ff', '#000', 'right');
-      drawTextStroked(ctx, v, W / 2 + 16, y, '13px monospace', '#bbb', '#000', 'left');
-      y += 22;
-    }
+    let y = H * 0.56;
+    const drawCol = (lines, cx) => {
+      let yy = y;
+      for (const [k, v] of lines) {
+        drawTextStroked(ctx, k, cx - 8, yy, 'bold 13px monospace', '#9fd4ff', '#000', 'right');
+        drawTextStroked(ctx, v, cx + 8, yy, '13px monospace', '#bbb', '#000', 'left');
+        yy += 22;
+      }
+      return yy;
+    };
+    const endY = Math.max(drawCol(colL, W / 2 - 130), drawCol(colR, W / 2 + 170));
 
     const pulse = 0.6 + Math.sin(this.menuT * 3) * 0.4;
     ctx.globalAlpha = pulse;
-    drawTextStroked(ctx, 'CLICK OR PRESS ENTER TO BEGIN', W / 2, y + 30, 'bold 18px monospace', '#fff', '#000', 'center');
+    drawTextStroked(ctx, 'CHOOSE A MODE TO BEGIN — ENTER REPLAYS LAST MODE', W / 2, endY + 28, 'bold 15px monospace', '#fff', '#000', 'center');
     ctx.globalAlpha = 1;
 
-    drawTextStroked(ctx, 'Repair barriers. Buy doors. Hit the box. Survive.', W / 2, H - 30, '12px monospace', '#666', '#000', 'center');
+    drawTextStroked(ctx, 'Repair barriers. Buy doors. Hit the box. Survive.', W / 2, H - 26, '12px monospace', '#666', '#000', 'center');
   },
 
   renderPause(ctx, W, H) {
     ctx.fillStyle = 'rgba(0,0,0,0.65)';
     ctx.fillRect(0, 0, W, H);
     drawTextStroked(ctx, 'PAUSED', W / 2, H * 0.35, 'bold 48px Georgia, serif', '#ddd', '#000', 'center');
-    drawTextStroked(ctx, 'Esc to resume', W / 2, H * 0.45, '15px monospace', '#999', '#000', 'center');
+    drawTextStroked(ctx, this.mode === 'fps' ? 'Click to resume' : 'Esc to resume', W / 2, H * 0.45, '15px monospace', '#999', '#000', 'center');
     const p = this.player;
     const acc = p.shotsFired ? Math.round(p.shotsHit / p.shotsFired * 100) : 0;
     drawTextStroked(ctx, `Kills ${p.kills}   Headshots ${p.headshots}   Accuracy ${acc}%`,

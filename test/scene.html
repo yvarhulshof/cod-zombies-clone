@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- staged FPS scene for visual testing: zombies, powerup, half-torn barricade -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>scene test</title>
+  <style>html,body{margin:0;overflow:hidden;background:#060608}#game{display:block}</style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <script src="../js/util.js"></script>
+  <script src="../js/audio.js"></script>
+  <script src="../js/weapons.js"></script>
+  <script src="../js/map.js"></script>
+  <script src="../js/zombies.js"></script>
+  <script src="../js/player.js"></script>
+  <script src="../js/game.js"></script>
+  <script src="../js/render3d.js"></script>
+  <script src="../js/render.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    Game.startFromMenu(new URLSearchParams(location.search).get('view') || 'fps');
+    const p = Game.player;
+    Game.zombies.length = 0;
+    Game.toSpawn = 0;
+    const stage = new URLSearchParams(location.search).get('scene') || 'windows';
+    const mk = (type, dx, dy) => {
+      const z = new Zombie(4, null, type);
+      z.x = p.x + dx; z.y = p.y + dy;
+      z.angle = Math.atan2(p.y - z.y, p.x - z.x);
+      Game.zombies.push(z);
+      return z;
+    };
+    if (stage === 'windows') {
+      p.angle = Math.PI / 2; // face the south barricades
+      mk('walker', -30, 95); mk('runner', 55, 160); mk('brute', 0, 240); mk('dog', -85, 180);
+      Game.powerups.push({ type: 'double', x: p.x + 25, y: p.y + 65, t: 30 });
+      GameMap.windows[0].boards = 3;
+    } else if (stage === 'shop') {
+      p.angle = Math.atan2(25.4 * TILE - p.y, 28.5 * TILE - p.x); // Quick Revive + Olympia wall
+      Game.fireWeapon(p);
+    }
+    Input.aimAngle = p.angle;
+  </script>
+</body>
+</html>

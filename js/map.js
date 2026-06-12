@@ -78,13 +78,16 @@ const GameMap = {
     addDoor('dHallE', 38, 13, 39, 15, 1000, 'hallN', 'pap',   true);
 
     // windows: zombie entry points on outer walls. out = direction away from room.
+    this.winAt = {};
     const addWin = (x, y, ox, oy, room) => {
       this.grid[this.idx(x, y)] = T_WINDOW;
-      this.windows.push({
+      const w = {
         x, y, out: { x: ox, y: oy }, room, boards: 6,
         cx: (x + 0.5) * TILE, cy: (y + 0.5) * TILE,
         shake: 0,
-      });
+      };
+      this.windows.push(w);
+      this.winAt[this.idx(x, y)] = w;
     };
     addWin(29, 37, 0, 1, 'spawn');  addWin(34, 37, 0, 1, 'spawn');
     addWin(7, 28, -1, 0, 'west');   addWin(7, 33, -1, 0, 'west');   addWin(16, 37, 0, 1, 'west');

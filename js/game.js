@@ -18,7 +18,16 @@ const POWERUP_INFO = {
 
 const Game = {
   state: 'menu',
+  mode: 'topdown',   // 'topdown' | 'fps'
   time: 0,
+
+  startFromMenu(mode) {
+    this.mode = mode;
+    try { localStorage.setItem('codz_mode', mode); } catch (e) {}
+    AudioSys.init();
+    AudioSys.resume();
+    this.newGame();
+  },
 
   newGame() {
     GameMap.build();
@@ -48,6 +57,7 @@ const Game = {
 
     this.camX = this.player.x;
     this.camY = this.player.y;
+    this.viewPitch = 0;
     this.shake = 0;
     this.hitmarker = 0;
     this.hitmarkerKill = false;
@@ -144,7 +154,21 @@ const Game = {
   // ---- main update ----
   update(dt, input) {
     if (this.state === 'menu') {
-      if (input.pressed.has('enter') || input.mousePressed) { AudioSys.init(); AudioSys.resume(); this.newGame(); }
+      if (input.pressed.has('1')) this.startFromMenu('topdown');
+      else if (input.pressed.has('2')) this.startFromMenu('fps');
+      else if (input.pressed.has('enter')) {
+        let last = 'topdown';
+        try { last = localStorage.getItem('codz_mode') || 'topdown'; } catch (e) {}
+        this.startFromMenu(last);
+      } else if (input.mousePressed && this.menuButtons) {
+        for (const b of this.menuButtons) {
+          if (input.mouseX >= b.x && input.mouseX <= b.x + b.w &&
+              input.mouseY >= b.y && input.mouseY <= b.y + b.h) {
+            this.startFromMenu(b.mode);
+            break;
+          }
+        }
+      }
       return;
     }
     if (this.state === 'gameover') {

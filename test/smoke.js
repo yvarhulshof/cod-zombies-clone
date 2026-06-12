@@ -188,6 +188,29 @@ const results = vm.runInContext(`
   for (let i = 0; i < 300 && Game.state !== 'gameover'; i++) Game.update(1 / 60, emptyIn);
   assert(Game.state === 'gameover', 'game over without quick revive');
 
+  // FPS mode: same simulation, view-relative movement
+  Game.startFromMenu('fps');
+  assert(Game.mode === 'fps' && Game.state === 'playing', 'fps mode starts');
+  const fpsIn = { keys: { w: true }, pressed: new Set(), mouseLeft: false, mousePressed: false,
+    mouseRight: false, aimAngle: 0, mouseWorldDX: 260, mouseWorldDY: 0, mouseX: 0, mouseY: 0 };
+  const sx = Game.player.x, sy = Game.player.y;
+  Game.player.angle = Math.PI / 2; // face "south"; W must move along facing
+  fpsIn.aimAngle = Math.PI / 2;
+  for (let i = 0; i < 60; i++) { Game.update(1 / 60, fpsIn); fpsIn.pressed.clear(); }
+  assert(Math.abs(Game.player.y - sy) > Math.abs(Game.player.x - sx) + 10,
+    'fps movement is view-relative (moved along facing)');
+  for (let i = 0; i < 1800; i++) { // 30s of fps-mode sim with firing
+    fpsIn.mouseLeft = true; fpsIn.mousePressed = i % 12 === 0;
+    Game.player.angle += 0.01;
+    fpsIn.aimAngle = Game.player.angle;
+    Game.update(1 / 60, fpsIn);
+    fpsIn.pressed.clear(); fpsIn.mousePressed = false;
+  }
+  assert(true, 'fps sim ran 30s without crash');
+  assert(localStorage.getItem('codz_mode') === 'fps', 'mode preference saved');
+  Game.startFromMenu('topdown');
+  assert(Game.mode === 'topdown', 'mode switches back');
+
   // zombie scaling sanity
   assert(zombieHpForRound(1) === 150 && zombieHpForRound(9) === 950, 'classic hp scaling');
   assert(zombiesForRound(1) === 6 && zombiesForRound(10) > zombiesForRound(5), 'round counts grow');

@@ -110,12 +110,21 @@ class Player {
       if (this.staminaWait <= 0) this.stamina = Math.min(100, this.stamina + 22 * dt);
     }
 
-    // movement
+    // movement: screen-relative (top-down) or view-relative (FPS)
     let mx = 0, my = 0;
-    if (input.keys['w']) my -= 1;
-    if (input.keys['s']) my += 1;
-    if (input.keys['a']) mx -= 1;
-    if (input.keys['d']) mx += 1;
+    let fw = 0, st = 0;
+    if (input.keys['w']) fw += 1;
+    if (input.keys['s']) fw -= 1;
+    if (input.keys['d']) st += 1;
+    if (input.keys['a']) st -= 1;
+    if (game.mode === 'fps') {
+      const ca = Math.cos(this.angle), sa = Math.sin(this.angle);
+      mx = ca * fw - sa * st;
+      my = sa * fw + ca * st;
+    } else {
+      mx = st;
+      my = -fw;
+    }
     this.moving = mx !== 0 || my !== 0;
     if (this.moving) {
       const l = Math.sqrt(mx * mx + my * my);
